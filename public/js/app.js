@@ -17,7 +17,7 @@
 
   function collectEntities() {
     var entities = [];
-    var modules = [Badges, Weather, Lights, Shades, LabelPrinter, MediaPlayer];
+    var modules = [Badges, Weather, Lights, Shades, LabelPrinter, MediaPlayer, Timer];
     for (var i = 0; i < modules.length; i++) {
       if (modules[i].getEntities) {
         entities = entities.concat(modules[i].getEntities());
@@ -53,6 +53,7 @@
     Shades.init();
     LabelPrinter.init();
     MediaPlayer.init(config.haUrl);
+    Timer.init();
 
     HAWebSocket.init(config, entities);
   }

@@ -333,31 +333,250 @@ body {
   opacity: 0.8;
 }
 
-/* --- Timer Placeholder --- */
-.timer-content {
+/* --- Timer Card --- */
+#timer-card .card-content {
+  padding: 20px 16px 16px;
+}
+
+.timer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.timer-title {
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.timer-presets {
+  display: flex;
+  gap: 6px;
+}
+
+.timer-chip {
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--primary-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.timer-chip:active {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.timer-chip.selected {
+  border-color: var(--primary-color);
+  background: rgba(255, 159, 9, 0.15);
+}
+
+/* --- Timer Creation Form --- */
+.timer-create {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 24px;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.timer-adjust-row {
+  display: flex;
   gap: 8px;
-  min-height: 110px;
+  justify-content: center;
 }
 
-.timer-icon-large {
-  width: 36px;
-  height: 36px;
-  fill: var(--secondary-text);
+.timer-display {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  padding: 4px 0;
 }
 
-.timer-placeholder-text {
-  font-size: 1.1rem;
+.timer-name-section {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.timer-name-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border: none;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: var(--primary-text);
+  outline: none;
+}
+
+.timer-name-input::placeholder {
+  color: var(--disabled-text);
+}
+
+.timer-form-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.timer-btn-cancel,
+.timer-btn-start {
+  flex: 1;
+  padding: 12px 0;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.timer-btn-cancel {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--primary-text);
+}
+
+.timer-btn-cancel:active {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.timer-btn-start {
+  background: var(--primary-color);
+  color: #fff;
+}
+
+.timer-btn-start:active {
+  opacity: 0.8;
+}
+
+/* --- Active Timer Items --- */
+.timer-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.timer-item {
+  flex: 0 0 calc(50% - 4px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 0 4px;
+}
+
+.timer-item-cancel {
+  position: absolute;
+  top: 6px;
+  right: 2px;
+  background: none;
+  border: none;
+  color: var(--secondary-text);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.timer-item-cancel:active {
+  color: var(--primary-text);
+}
+
+.timer-circle-wrap {
+  width: 64px;
+  height: 64px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.timer-circle-svg {
+  transform: rotate(-90deg);
+  display: block;
+}
+
+.timer-circle-bg {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+.timer-circle-progress {
+  stroke: var(--primary-color);
+  transition: stroke-dashoffset 1s linear;
+}
+
+.timer-circle-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  fill: var(--primary-color);
+}
+
+.timer-item-label {
+  font-size: 0.95rem;
   font-weight: 500;
 }
 
-.timer-placeholder-sub {
+.timer-item-time {
   font-size: 0.9rem;
-  color: var(--disabled-text);
+  color: var(--secondary-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-circle-progress.paused-stroke {
+  stroke: var(--warning-color, #ff9500);
+}
+
+.timer-item.paused .timer-circle-icon {
+  fill: var(--warning-color, #ff9500);
+}
+
+.timer-item.paused .timer-item-time {
+  color: var(--warning-color, #ff9500);
+  font-weight: 500;
+}
+
+.timer-expired-icon {
+  width: 32px;
+  height: 32px;
+  fill: var(--primary-color);
+}
+
+.timer-expired-status {
+  font-size: 0.85rem;
+  color: var(--primary-color);
+}
+
+.timer-dismiss-btn {
+  background: none;
+  border: none;
+  color: var(--primary-color);
+  font-size: 0.85rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 4px 8px;
+  text-decoration: underline;
+}
+
+.timer-dismiss-btn:active {
+  opacity: 0.7;
 }
 
 /* --- Weather Card --- */

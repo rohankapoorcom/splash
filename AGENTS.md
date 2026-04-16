@@ -96,6 +96,7 @@ public/
     shades.js              Cover tile with open/stop/close
     label-printer.js       Bidirectional form sync with HA entities
     media-player.js        Now playing, controls, seekable progress, volume bar
+    timer.js               MQTT-backed kitchen timers (simple-timer-card compatible)
   icons/                   Weather SVGs (from weather-card HACS)
 ```
 
@@ -118,6 +119,7 @@ light.kitchen_cabinet_lights
 light.sink_accent_lights
 cover.kitchen_shades
 media_player.living_room_speakers
+sensor.simple_timer_store
 ```
 
 ## HA WebSocket Commands Used
@@ -127,7 +129,7 @@ media_player.living_room_speakers
 | `get_states` | Initial state fetch for all entities |
 | `subscribe_events` (state_changed) | Live entity updates |
 | `weather/subscribe_forecast` | 5-day daily forecast |
-| `call_service` | Toggle lights, set brightness, open/close covers, media controls, label printer actions |
+| `call_service` | Toggle lights, set brightness, open/close covers, media controls, label printer actions, MQTT publish for timers |
 
 ## Running
 
@@ -140,7 +142,18 @@ npm start
 docker compose up --build -d
 ```
 
+### Timer MQTT Protocol (simple-timer-card compatible)
+
+The timer module (`timer.js`) is wire-compatible with [eyalgal/simple-timer-card](https://github.com/eyalgal/simple-timer-card) using its MQTT hybrid storage model (non-`latest` compatibility mode, version 1):
+
+- **`simple_timer_card/timers`** (retained): `{ timers: [...], version: 1, lastUpdated: <epoch_ms> }` — authoritative timer list, mirrored into `sensor.simple_timer_store` attributes via `json_attributes_topic`
+- **`simple_timer_card/timers/state`** (retained): `{ version: 1, t: <epoch_ms> }` — heartbeat, used as `state_topic` for the sensor
+- **`simple_timer_card/events/<event>`** (not retained): per-event payloads (`created`, `started`, `cancelled`, `expired`)
+
+Each timer object: `{ id, label, name, duration, start_ts, end_ts, paused, remaining_ms, state, source, source_entity, expiredAt }`. Remaining time is calculated client-side: `end_ts - Date.now()` (active) or `remaining_ms` (paused). A 1-second `setInterval` updates countdown displays and detects expiry.
+
+A backend failsafe automation in HA (`packages/kitchen/kitchen_timers.yaml`) checks `sensor.simple_timer_store` every second and fires `stc_timer_expired` events for any timer past its `end` time, ensuring notifications even when no UI is open.
+
 ## Future Work
 
-- **Timer:** MQTT-backed persistent timer compatible with the `simple-timer-card` protocol. Timer state stored at MQTT topic `simple_timer_card/timers`, read via `sensor.simple_timer_store`. Expiry events published to `simple_timer_card/events/expired`.
 - **Tizen testing:** Validate on actual Samsung fridge browser, adjust for any CSS/JS compat issues.
