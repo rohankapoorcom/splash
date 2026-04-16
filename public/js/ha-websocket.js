@@ -1,0 +1,230 @@
+'use strict';
+
+var HAWebSocket = (function () {
+  var _ws = null;
+  var _msgId = 1;
+  var _config = null;
+  var _authenticated = false;
+  var _resultCallbacks = {};
+  var _subscriptionCallbacks = {};
+  var _stateListeners = [];
+  var _connectionListeners = [];
+  var _reconnectDelay = 1000;
+  var _reconnectTimer = null;
+  var _pingTimer = null;
+  var _entityFilter = null;
+
+  function _nextId() {
+    return _msgId++;
+  }
+
+  function _send(msg) {
+    if (_ws && _ws.readyState === WebSocket.OPEN) {
+      _ws.send(JSON.stringify(msg));
+    }
+  }
+
+  function _notifyConnection(state) {
+    for (var i = 0; i < _connectionListeners.length; i++) {
+      try { _connectionListeners[i](state); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function _notifyState(entityId, newState) {
+    for (var i = 0; i < _stateListeners.length; i++) {
+      try { _stateListeners[i](entityId, newState); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function _startPing() {
+    _stopPing();
+    _pingTimer = setInterval(function () {
+      if (_ws && _ws.readyState === WebSocket.OPEN) {
+        _send({ id: _nextId(), type: 'ping' });
+      }
+    }, 30000);
+  }
+
+  function _stopPing() {
+    if (_pingTimer) {
+      clearInterval(_pingTimer);
+      _pingTimer = null;
+    }
+  }
+
+  function _scheduleReconnect() {
+    _stopPing();
+    if (_reconnectTimer) return;
+    _notifyConnection('reconnecting');
+    _reconnectTimer = setTimeout(function () {
+      _reconnectTimer = null;
+      _connect();
+    }, _reconnectDelay);
+    _reconnectDelay = Math.min(_reconnectDelay * 2, 30000);
+  }
+
+  function _handleMessage(event) {
+    var msg;
+    try { msg = JSON.parse(event.data); } catch (e) { return; }
+
+    switch (msg.type) {
+      case 'auth_required':
+        _send({ type: 'auth', access_token: _config.haToken });
+        break;
+
+      case 'auth_ok':
+        _authenticated = true;
+        _reconnectDelay = 1000;
+        _notifyConnection('connected');
+        _startPing();
+        _onConnected();
+        break;
+
+      case 'auth_invalid':
+        console.error('HA auth failed:', msg.message);
+        _notifyConnection('auth_failed');
+        break;
+
+      case 'result':
+        if (_resultCallbacks[msg.id]) {
+          _resultCallbacks[msg.id](msg);
+          delete _resultCallbacks[msg.id];
+        }
+        break;
+
+      case 'event':
+        if (_subscriptionCallbacks[msg.id]) {
+          _subscriptionCallbacks[msg.id](msg);
+        }
+        break;
+
+      case 'pong':
+        break;
+    }
+  }
+
+  function _onConnected() {
+    getStates(function (states) {
+      if (!states) return;
+      for (var i = 0; i < states.length; i++) {
+        var s = states[i];
+        if (!_entityFilter || _entityFilter[s.entity_id]) {
+          _notifyState(s.entity_id, s);
+        }
+      }
+    });
+
+    subscribeStateChanges();
+  }
+
+  function _connect() {
+    if (_ws) {
+      try { _ws.close(); } catch (e) { /* ignore */ }
+    }
+
+    _authenticated = false;
+    _notifyConnection('connecting');
+
+    try {
+      _ws = new WebSocket(_config.wsUrl);
+    } catch (e) {
+      console.error('WebSocket creation failed:', e);
+      _scheduleReconnect();
+      return;
+    }
+
+    _ws.onmessage = _handleMessage;
+
+    _ws.onclose = function () {
+      _authenticated = false;
+      _scheduleReconnect();
+    };
+
+    _ws.onerror = function () {
+      // onclose will fire after this
+    };
+  }
+
+  function init(config, entityList) {
+    _config = config;
+    if (entityList) {
+      _entityFilter = {};
+      for (var i = 0; i < entityList.length; i++) {
+        _entityFilter[entityList[i]] = true;
+      }
+    }
+    _connect();
+  }
+
+  function getStates(callback) {
+    var id = _nextId();
+    _resultCallbacks[id] = function (msg) {
+      if (msg.success) {
+        callback(msg.result);
+      } else {
+        console.error('get_states failed:', msg);
+        callback(null);
+      }
+    };
+    _send({ id: id, type: 'get_states' });
+  }
+
+  function subscribeStateChanges() {
+    var id = _nextId();
+    _subscriptionCallbacks[id] = function (msg) {
+      if (msg.event && msg.event.data) {
+        var data = msg.event.data;
+        var entityId = data.entity_id;
+        if (!_entityFilter || _entityFilter[entityId]) {
+          _notifyState(entityId, data.new_state);
+        }
+      }
+    };
+    _send({ id: id, type: 'subscribe_events', event_type: 'state_changed' });
+  }
+
+  function subscribeForecast(entityId, forecastType, callback) {
+    var id = _nextId();
+    _subscriptionCallbacks[id] = function (msg) {
+      if (msg.event) {
+        callback(msg.event);
+      }
+    };
+    _send({
+      id: id,
+      type: 'weather/subscribe_forecast',
+      entity_id: entityId,
+      forecast_type: forecastType || 'daily',
+    });
+  }
+
+  function callService(domain, service, data, target) {
+    var id = _nextId();
+    var msg = { id: id, type: 'call_service', domain: domain, service: service };
+    if (data) msg.service_data = data;
+    if (target) msg.target = target;
+    _send(msg);
+  }
+
+  function onStateChange(callback) {
+    _stateListeners.push(callback);
+  }
+
+  function onConnection(callback) {
+    _connectionListeners.push(callback);
+  }
+
+  function isConnected() {
+    return _authenticated && _ws && _ws.readyState === WebSocket.OPEN;
+  }
+
+  return {
+    init: init,
+    getStates: getStates,
+    subscribeForecast: subscribeForecast,
+    callService: callService,
+    onStateChange: onStateChange,
+    onConnection: onConnection,
+    isConnected: isConnected,
+  };
+})();

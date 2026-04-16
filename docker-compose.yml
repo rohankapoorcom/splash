@@ -1,0 +1,11 @@
+services:
+  app:
+    image: splash
+    build: .
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    environment:
+      - HA_URL=${HA_URL}
+      - HA_TOKEN=${HA_TOKEN}
+      - PORT=${PORT:-3000}
+    restart: unless-stopped

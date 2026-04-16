@@ -1,0 +1,146 @@
+# Splash - Agent Guidelines
+
+## Project Overview
+
+A standalone, lightweight HTML/CSS/JS dashboard designed for a Samsung Tizen smart fridge. It replaces the standard Home Assistant frontend (which loads 100+ JS files and is too heavy for Tizen) with a minimal vanilla JavaScript implementation that connects directly to the HA WebSocket API.
+
+## Architecture
+
+- **Zero dependencies.** No npm packages, no frameworks, no build step.
+- `server.js` is a plain Node.js HTTP server using only built-in `http`, `fs`, `path` modules.
+- The server reads `HA_URL` and `HA_TOKEN` from environment variables (or `.env` file) and exposes them via `GET /api/config`. The browser fetches this once on load, then connects directly to HA's WebSocket.
+- All frontend JS uses IIFE module pattern (`var ModuleName = (function() { ... })()`) because the target Tizen browser (Chrome 56-63 era) does not support ES modules.
+- Each component follows: `init()` to build DOM/attach listeners, `update(entityId, state)` via the central state listener, `getEntities()` to declare tracked entities.
+
+## Key Technical Decisions & Lessons Learned
+
+### WebSocket Subscription Bug (Critical)
+
+The HA WebSocket API sends TWO types of responses for subscriptions:
+1. A `type: "result"` message confirming the subscription
+2. Subsequent `type: "event"` messages with actual data
+
+**You MUST use separate callback maps** for one-time results (`_resultCallbacks`, deleted after use) vs persistent subscriptions (`_subscriptionCallbacks`, kept alive). If you store both in the same map and delete on `result`, the subscription events will never be delivered.
+
+### Weather Forecast API
+
+Weather forecasts use a dedicated WebSocket command, NOT `get_states`:
+```json
+{
+  "type": "weather/subscribe_forecast",
+  "entity_id": "weather.local_weather",
+  "forecast_type": "daily"
+}
+```
+This returns an initial forecast push followed by updates. The response event structure is `{ type: "daily", forecast: [...] }`.
+
+### Weather Icon Day/Night Mapping
+
+The weather-card HACS card (`www/community/weather-card/weather-card.js`) has separate day and night icon maps. Use `sun.sun` entity state (`above_horizon` / `below_horizon`) to pick the correct map. Key differences:
+- `partlycloudy` day → `cloudy-day-3.svg`, night → `cloudy-night-3.svg`
+- `sunny` day → `day.svg`, night → `night.svg`
+- `windy-variant` day → `cloudy-day-3.svg`, night → `cloudy-night-3.svg`
+
+The SVG icons live in `public/icons/` (copied from `www/community/weather-card/icons/`).
+
+### Media Player Progress
+
+HA's frontend calculates real-time playback position using:
+```javascript
+position = media_position + (Date.now() - new Date(media_position_updated_at).getTime()) / 1000;
+```
+This avoids polling. HA only sends `state_changed` events when playback state actually changes (play/pause/seek/track change), not every second. A local `setInterval(1000)` updates the progress bar UI between state changes.
+
+### Entity Icons
+
+- Most entities do NOT have a custom `icon` attribute. Only explicitly customized ones do (e.g., `light.kitchen_cabinet_lights` has `mdi:string-lights`).
+- For entities without an icon, fall back to the domain default: `light` → `mdi:lightbulb`, `cover` → `mdi:window-shutter`.
+- Icons are fetched from the MDI CDN: `https://cdn.jsdelivr.net/npm/@mdi/svg@latest/svg/{name}.svg`. The SVG `<path d="...">` is extracted and cached.
+- Custom brand icons (like `cbi:ikea-*`) are NOT available on the MDI CDN and need domain fallbacks.
+
+### Theme: ios-dark-mode-blue-red
+
+The dashboard replicates the `ios-dark-mode-blue-red` theme from `basnijholt/lovelace-ios-themes`. Key values:
+- `--ha-card-background: rgba(10, 10, 10, 0.4)`
+- `--ha-card-border-radius: 20px`
+- `--primary-color: #ff9f09` (accent orange)
+- `--state-icon-active-color: rgba(255, 214, 10, 1)` (active icon yellow)
+- `--switch-checked-color: #30d158` (Apple green)
+- Background image: `homekit-bg-blue-red.jpg` from jsDelivr CDN
+
+### Tizen Browser Constraints
+
+- No ES modules (Chrome 56 doesn't support `<script type="module">`)
+- Use flexbox, not CSS Grid (Grid only from Chrome 57)
+- Avoid `backdrop-filter`, heavy animations, complex box-shadows
+- Minimize DOM reflows; batch updates
+- Debounce all slider interactions (100-300ms)
+
+## File Structure
+
+```
+server.js                  Node.js HTTP server (zero deps, reads .env)
+Dockerfile                 node:22-alpine, runs as non-root
+docker-compose.yml         Single service, reads HA_URL/HA_TOKEN from env
+public/
+  index.html               Dashboard layout skeleton
+  css/style.css            All styles (dark theme, flexbox layout)
+  js/
+    ha-websocket.js        WebSocket client (auth, subscribe, callService)
+    icons.js               MDI icon fetcher with domain fallbacks
+    app.js                 Orchestrator (init modules, connection status)
+    clock.js               Digital clock (setInterval 1s)
+    badges.js              Header sensor badges (temp, humidity, window)
+    weather.js             Weather + 5-day forecast (subscribe_forecast)
+    lights.js              Light tiles with HA-style brightness bars
+    shades.js              Cover tile with open/stop/close
+    label-printer.js       Bidirectional form sync with HA entities
+    media-player.js        Now playing, controls, seekable progress, volume bar
+  icons/                   Weather SVGs (from weather-card HACS)
+```
+
+## Entities Tracked
+
+```
+sensor.weather_station_indoor_temperature
+sensor.weather_station_indoor_humidity
+binary_sensor.kitchen_window_window_door_is_open
+input_text.label_text_first
+input_text.label_text_second
+input_text.label_text_third
+input_number.label_copies
+input_datetime.label_date
+input_boolean.print_date
+weather.local_weather
+sun.sun
+light.kitchen_lights
+light.kitchen_cabinet_lights
+light.sink_accent_lights
+cover.kitchen_shades
+media_player.living_room_speakers
+```
+
+## HA WebSocket Commands Used
+
+| Command | Purpose |
+|---------|---------|
+| `get_states` | Initial state fetch for all entities |
+| `subscribe_events` (state_changed) | Live entity updates |
+| `weather/subscribe_forecast` | 5-day daily forecast |
+| `call_service` | Toggle lights, set brightness, open/close covers, media controls, label printer actions |
+
+## Running
+
+```bash
+# Local
+cp .env.example .env   # fill in HA_URL and HA_TOKEN
+npm start
+
+# Docker
+docker compose up --build -d
+```
+
+## Future Work
+
+- **Timer:** MQTT-backed persistent timer compatible with the `simple-timer-card` protocol. Timer state stored at MQTT topic `simple_timer_card/timers`, read via `sensor.simple_timer_store`. Expiry events published to `simple_timer_card/events/expired`.
+- **Tizen testing:** Validate on actual Samsung fridge browser, adjust for any CSS/JS compat issues.
