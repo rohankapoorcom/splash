@@ -90,7 +90,7 @@ public/
     icons.js               MDI icon fetcher with domain fallbacks
     app.js                 Orchestrator (init modules, connection status)
     clock.js               Digital clock (setInterval 1s)
-    badges.js              Header sensor badges (temp, humidity, window)
+    badges.js              Header sensor badges (grouped: fridge/freezer temp+door, water filter)
     weather.js             Weather + 5-day forecast (subscribe_forecast)
     lights.js              Light tiles with HA-style brightness bars
     shades.js              Cover tile with open/stop/close
@@ -103,9 +103,11 @@ public/
 ## Entities Tracked
 
 ```
-sensor.weather_station_indoor_temperature
-sensor.weather_station_indoor_humidity
-binary_sensor.kitchen_window_window_door_is_open
+sensor.fridge_sensor_temperature
+sensor.freezer_sensor_temperature_2
+binary_sensor.family_hub_cooler_door
+binary_sensor.family_hub_freezer_door
+sensor.family_hub_water_filter_remaining
 input_text.label_text_first
 input_text.label_text_second
 input_text.label_text_third
