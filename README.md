@@ -4,6 +4,22 @@ A lightweight, standalone Home Assistant dashboard built for a Samsung Tizen sma
 
 The standard Home Assistant frontend loads 100+ JavaScript files which is too heavy for Tizen's limited browser. This dashboard connects directly to HA's WebSocket API and renders everything with minimal DOM manipulation.
 
+## ⚠️ Security Notice — Local Network Use Only
+
+**Splash has no authentication of its own.** Anyone who can reach the server's HTTP port can:
+
+- Fetch `GET /api/config`, which returns your Home Assistant URL and long-lived access token in plaintext
+- Use that token to fully control your Home Assistant instance
+
+This is intentional for a LAN-attached kiosk (a fridge on your home Wi-Fi) but makes the service **completely unsafe to expose to the public internet**. Before you run this:
+
+- **Bind it only to a trusted local network.** Do not port-forward it, do not put it behind a public reverse proxy, and do not expose it through Cloudflare Tunnel, Tailscale Funnel, ngrok, or anything else that makes it publicly reachable.
+- **Run a firewall** on the host and/or network that blocks inbound traffic on the Splash port (default `3000`) from anything outside your LAN.
+- **Treat the `HA_TOKEN` in `.env` as a sensitive secret.** Use a dedicated long-lived token scoped for this dashboard so you can revoke it without disturbing other integrations.
+- **If you need remote access**, put this behind a VPN (WireGuard, Tailscale ACL'd to your devices, etc.) — not a public endpoint.
+
+You have been warned. If your Home Assistant gets popped because you exposed this to the internet, that's on you.
+
 ## Features
 
 - **Real-time entity updates** via WebSocket subscription
@@ -89,3 +105,17 @@ The dashboard monitors these Home Assistant entities:
 - `cover.kitchen_shades` -- shade controls
 - `input_text.label_text_first/second/third`, `input_number.label_copies`, `input_datetime.label_date`, `input_boolean.print_date` -- label printer
 - `media_player.living_room_speakers` -- media player
+
+## Attribution
+
+Splash is a from-scratch implementation, but it draws heavily on the visual design, behavior, and asset work of several excellent projects in the Home Assistant community. Thank you to their authors.
+
+- **[amCharts Weather Icons](https://www.amcharts.com/free-animated-svg-weather-icons/)** (ammap.com) — the animated weather SVGs in `public/icons/` are from the amCharts free weather icon pack. Free to use with attribution.
+- **[bramkragten/weather-card](https://github.com/bramkragten/weather-card)** — the HACS weather card whose day/night icon mapping and overall forecast layout Splash's weather module mirrors.
+- **[basnijholt/lovelace-ios-themes](https://github.com/basnijholt/lovelace-ios-themes)** — the `ios-dark-mode-blue-red` theme colors, card styling, and background image that Splash replicates.
+- **[eyalgal/simple-timer-card](https://github.com/eyalgal/simple-timer-card)** — the MQTT hybrid storage protocol that Splash's timer module is wire-compatible with.
+- **[Home Assistant Frontend](https://github.com/home-assistant/frontend)** — the source of the media-player progress calculation pattern (`media_position + (now - media_position_updated_at)`) and the visual language for brightness/volume bars, tile cards, and badges.
+
+## License
+
+Splash is released under the [MIT License](./LICENSE).
