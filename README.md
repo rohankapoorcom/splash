@@ -1,15 +1,15 @@
 # Splash
 
-A lightweight, standalone Home Assistant dashboard built for a Samsung Tizen smart fridge. Uses vanilla HTML/CSS/JS with zero dependencies -- no frameworks, no build step, no npm packages.
+A lightweight, standalone Home Assistant dashboard built for a Samsung Tizen smart fridge. Uses vanilla HTML/CSS/JS on the frontend with zero browser dependencies -- no frameworks, no build step, no npm packages shipped to the client.
 
-The standard Home Assistant frontend loads 100+ JavaScript files which is too heavy for Tizen's limited browser. This dashboard connects directly to HA's WebSocket API and renders everything with minimal DOM manipulation.
+The standard Home Assistant frontend loads 100+ JavaScript files which is too heavy for Tizen's limited browser. This dashboard renders everything with minimal DOM manipulation and talks to HA via a thin Node.js proxy (`server.js`) that keeps your long-lived access token server-side.
 
 ## ⚠️ Security Notice — Local Network Use Only
 
-**Splash has no authentication of its own.** Anyone who can reach the server's HTTP port can:
+**Splash has no authentication of its own.** Your `HA_TOKEN` stays on the server — the browser never sees it, and there is no config endpoint that exposes it — but anyone who can reach Splash's HTTP port can still drive Home Assistant through the proxy:
 
-- Fetch `GET /api/config`, which returns your Home Assistant URL and long-lived access token in plaintext
-- Use that token to fully control your Home Assistant instance
+- The WebSocket endpoint at `/api/ws` is terminated by Splash, which injects `HA_TOKEN` server-side before forwarding to HA. Connecting to it gives you the full HA WebSocket API (get/set any entity, call any service).
+- The HTTP endpoint at `/api/ha-proxy/*` forwards to HA with `Authorization: Bearer HA_TOKEN`. Anyone who can reach it can call any HA REST endpoint.
 
 This is intentional for a LAN-attached kiosk (a fridge on your home Wi-Fi) but makes the service **completely unsafe to expose to the public internet**. Before you run this:
 
@@ -73,7 +73,7 @@ Copy `.env.example` to `.env` and fill in:
 ## Project Structure
 
 ```
-server.js              Zero-dependency Node.js HTTP server
+server.js              Node.js HTTP + WebSocket proxy (depends only on `ws`)
 Dockerfile             Alpine-based Docker image
 docker-compose.yml     Single service, reads config from .env
 public/

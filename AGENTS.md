@@ -6,9 +6,10 @@ A standalone, lightweight HTML/CSS/JS dashboard designed for a Samsung Tizen sma
 
 ## Architecture
 
-- **Zero dependencies.** No npm packages, no frameworks, no build step.
-- `server.js` is a plain Node.js HTTP server using only built-in `http`, `fs`, `path` modules.
-- The server reads `HA_URL` and `HA_TOKEN` from environment variables (or `.env` file) and exposes them via `GET /api/config`. The browser fetches this once on load, then connects directly to HA's WebSocket.
+- **Zero frontend dependencies.** No browser frameworks, no bundler, no build step. The only backend dep is `ws` (used by `server.js` for the WebSocket proxy); nothing ships to the client.
+- `server.js` is a small Node.js server that (1) serves the static dashboard, (2) terminates the browser's WebSocket at `/api/ws` and proxies it to Home Assistant's `/api/websocket` with `HA_TOKEN` injected server-side, and (3) proxies HA HTTP (e.g. album art) at `/api/ha-proxy/*` with a `Bearer HA_TOKEN` header.
+- `HA_URL` and `HA_TOKEN` come from environment variables (or `.env`) and **never reach the browser**. The frontend hardcodes the same-origin paths (`/api/ws`, `/api/ha-proxy`); there is no runtime config endpoint.
+- Auth frame rewrite: the frontend's existing HA WS state machine still sends `{type:"auth", access_token:""}` when HA asks for auth; the proxy swaps in the real `HA_TOKEN` before forwarding upstream. This keeps `public/js/ha-websocket.js` unchanged structurally.
 - All frontend JS uses IIFE module pattern (`var ModuleName = (function() { ... })()`) because the target Tizen browser (Chrome 56-63 era) does not support ES modules.
 - Each component follows: `init()` to build DOM/attach listeners, `update(entityId, state)` via the central state listener, `getEntities()` to declare tracked entities.
 
@@ -79,8 +80,8 @@ The dashboard replicates the `ios-dark-mode-blue-red` theme from `basnijholt/lov
 ## File Structure
 
 ```
-server.js                  Node.js HTTP server (zero deps, reads .env)
-Dockerfile                 node:22-alpine, runs as non-root
+server.js                  Node.js HTTP + WS proxy (backend-only `ws` dep, reads .env)
+Dockerfile                 node:24-alpine, runs as non-root, `npm ci --omit=dev`
 docker-compose.yml         Single service, reads HA_URL/HA_TOKEN from env
 public/
   index.html               Dashboard layout skeleton

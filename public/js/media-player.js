@@ -3,13 +3,13 @@
 var MediaPlayer = (function () {
   var ENTITY = 'media_player.living_room_speakers';
   var _container;
-  var _haUrl = '';
+  var _proxyBase = '';
   var _debounceTimer = null;
   var _progressTimer = null;
   var _lastState = null;
 
-  function init(haUrl) {
-    _haUrl = haUrl || '';
+  function init(proxyBase) {
+    _proxyBase = proxyBase || '';
     _container = document.querySelector('#media-player .media-content');
 
     HAWebSocket.onStateChange(function (entityId, state) {
@@ -147,7 +147,7 @@ var MediaPlayer = (function () {
     if (attrs.entity_picture) {
       artUrl = attrs.entity_picture.startsWith('http')
         ? attrs.entity_picture
-        : _haUrl + attrs.entity_picture;
+        : _proxyBase + attrs.entity_picture;
     }
 
     var title = attrs.media_title || '';

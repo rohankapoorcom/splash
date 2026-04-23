@@ -26,7 +26,7 @@
     return entities;
   }
 
-  function boot(config) {
+  function boot() {
     var entities = collectEntities();
 
     HAWebSocket.onConnection(function (state) {
@@ -52,17 +52,11 @@
     Lights.init();
     Shades.init();
     LabelPrinter.init();
-    MediaPlayer.init(config.haUrl);
+    MediaPlayer.init('/api/ha-proxy');
     Timer.init();
 
-    HAWebSocket.init(config, entities);
+    HAWebSocket.init(entities);
   }
 
-  fetch('/api/config')
-    .then(function (res) { return res.json(); })
-    .then(function (config) { boot(config); })
-    .catch(function (err) {
-      console.error('Failed to load config:', err);
-      showStatus('Failed to load configuration', '');
-    });
+  boot();
 })();

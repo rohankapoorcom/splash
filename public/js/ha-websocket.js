@@ -1,9 +1,9 @@
 'use strict';
 
 var HAWebSocket = (function () {
+  var WS_PATH = '/api/ws';
   var _ws = null;
   var _msgId = 1;
-  var _config = null;
   var _authenticated = false;
   var _resultCallbacks = {};
   var _subscriptionCallbacks = {};
@@ -69,7 +69,9 @@ var HAWebSocket = (function () {
 
     switch (msg.type) {
       case 'auth_required':
-        _send({ type: 'auth', access_token: _config.haToken });
+        // Token is rewritten server-side by the proxy; frontend sends a
+        // placeholder so the HA WS state machine still advances.
+        _send({ type: 'auth', access_token: '' });
         break;
 
       case 'auth_ok':
@@ -126,7 +128,8 @@ var HAWebSocket = (function () {
     _notifyConnection('connecting');
 
     try {
-      _ws = new WebSocket(_config.wsUrl);
+      var wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      _ws = new WebSocket(wsProto + '//' + location.host + WS_PATH);
     } catch (e) {
       console.error('WebSocket creation failed:', e);
       _scheduleReconnect();
@@ -145,8 +148,7 @@ var HAWebSocket = (function () {
     };
   }
 
-  function init(config, entityList) {
-    _config = config;
+  function init(entityList) {
     if (entityList) {
       _entityFilter = {};
       for (var i = 0; i < entityList.length; i++) {
