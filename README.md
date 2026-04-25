@@ -29,7 +29,7 @@ You have been warned. If your Home Assistant gets popped because you exposed thi
 - **Label printer** form with bidirectional sync to HA input entities
 - **Media player** with album art, seekable progress bar, transport controls, shuffle/repeat, and HA-style volume bar
 - **Digital clock** with bold date display
-- **Sensor badges** for indoor temperature, humidity, and window status
+- **Sensor badges** for fridge/freezer temperature, door status, and water filter life
 - **Auto-reconnect** with exponential backoff on WebSocket disconnect
 - **Dark theme** matching the ios-dark-mode-blue-red HA theme
 
@@ -84,12 +84,13 @@ public/
     icons.js           MDI icon fetcher from CDN with fallbacks
     app.js             Module orchestrator + connection status
     clock.js           Digital clock
-    badges.js          Sensor badges (temp, humidity, window)
+    badges.js          Sensor badges (fridge/freezer temp, doors, water filter)
     weather.js         Weather + forecast via subscribe_forecast
     lights.js          Light tiles with brightness bars
     shades.js          Cover open/stop/close controls
     label-printer.js   Label form with bidirectional HA sync
     media-player.js    Media controls, progress, volume
+    timer.js           MQTT-backed kitchen timers (simple-timer-card compatible)
   icons/               Weather SVG icons
 ```
 
@@ -98,13 +99,14 @@ public/
 The dashboard monitors these Home Assistant entities:
 
 - `weather.local_weather` + `sun.sun` -- weather and sunrise/sunset
-- `sensor.weather_station_indoor_temperature` -- indoor temp badge
-- `sensor.weather_station_indoor_humidity` -- humidity badge
-- `binary_sensor.kitchen_window_window_door_is_open` -- window badge
+- `sensor.fridge_sensor_temperature`, `sensor.freezer_sensor_temperature_2` -- fridge/freezer temperature badges
+- `binary_sensor.family_hub_cooler_door`, `binary_sensor.family_hub_freezer_door` -- fridge/freezer door badges
+- `sensor.family_hub_water_filter_remaining` -- water filter life badge
 - `light.kitchen_lights`, `light.kitchen_cabinet_lights`, `light.sink_accent_lights` -- light tiles
 - `cover.kitchen_shades` -- shade controls
 - `input_text.label_text_first/second/third`, `input_number.label_copies`, `input_datetime.label_date`, `input_boolean.print_date` -- label printer
 - `media_player.living_room_speakers` -- media player
+- `sensor.simple_timer_store` -- MQTT-backed kitchen timers
 
 ## Attribution
 
