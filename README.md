@@ -33,6 +33,27 @@ You have been warned. If your Home Assistant gets popped because you exposed thi
 - **Auto-reconnect** with exponential backoff on WebSocket disconnect
 - **Dark theme** matching the ios-dark-mode-blue-red HA theme
 
+## Screenshots
+
+Splash is designed for the Samsung Family Hub fridge's 1080×1920 portrait display. Live data shown below — clock, fridge/freezer badges, weather + 5-day forecast, light tiles, label printer, and the now-playing media player.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/dashboard.png" alt="Default dashboard view" width="320">
+      <br><sub><b>Default state</b><br>(label fields populated, lights off)</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/dashboard-lights-on.png" alt="Dashboard with lights on" width="320">
+      <br><sub><b>Lights on</b><br>(brightness bars + Shades open)</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/dashboard-timer-active.png" alt="Dashboard with active timers" width="320">
+      <br><sub><b>Active timers</b><br>(MQTT-backed kitchen timers)</sub>
+    </td>
+  </tr>
+</table>
+
 ## Quick Start
 
 ### Docker (recommended)
