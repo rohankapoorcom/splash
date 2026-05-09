@@ -92,6 +92,35 @@ Copy `.env.example` to `.env` and fill in:
 | `HA_TOKEN` | Yes | A [long-lived access token](https://www.home-assistant.io/docs/authentication/#your-account-profile) from HA |
 | `PORT` | No | Server port (default: `3000`) |
 
+## Behind a Reverse Proxy (nginx / NPM)
+
+If you front Splash with nginx (or a UI like Nginx Proxy Manager) for TLS, hostname routing, or LAN-only IP allowlisting, you'll want to enable gzip on the proxied responses. nginx ships with `gzip on` for files it serves itself, but **does not compress upstream responses by default** (`gzip_proxied off`), so without this Splash's JS/CSS goes to the browser uncompressed.
+
+Add the following to your nginx site config — or, in Nginx Proxy Manager, paste it into the proxy host's **Advanced → Custom Nginx Configuration** field:
+
+```
+gzip on;
+gzip_proxied any;
+gzip_vary on;
+gzip_min_length 256;
+gzip_types
+  text/plain
+  text/css
+  application/javascript
+  application/json
+  image/svg+xml;
+```
+
+Verify after applying:
+
+```bash
+curl -sI -H 'Accept-Encoding: gzip' https://<your-splash-host>/js/timer.js
+```
+
+You should see `content-encoding: gzip` and `vary: Accept-Encoding` in the response. The total per-page payload drops from ~100 KB to ~30 KB on the wire, which makes a real difference on the slower kiosk browsers (Tizen, Fire HD).
+
+Splash itself sets per-asset `ETag` headers based on file mtime + size, so once the response is gzipped at the edge, repeat reloads on the kiosk return `304 Not Modified` (no body) until you actually push a new image — at which point the mtimes change, the ETags change, and the kiosk picks up the new bytes on the next reload.
+
 ## Getting a Long-Lived Access Token
 
 1. Open your Home Assistant instance

@@ -62,21 +62,43 @@ const PAGE_ROUTES = {
   '/gym/':      '/gym.html',
 };
 
-function serveStatic(res, filePath) {
+function serveStatic(req, res, filePath) {
   const ext = path.extname(filePath).toLowerCase();
   const mime = MIME_TYPES[ext] || 'application/octet-stream';
 
-  fs.readFile(filePath, (err, data) => {
-    if (err) {
+  // Use mtime+size as a weak ETag so the browser can revalidate cheaply: a new
+  // image redeploy gives the file a new mtime, the ETag changes, and the kiosk
+  // picks up the new bytes on the next reload. Until then, repeat reloads come
+  // back as 304 Not Modified with no body.
+  fs.stat(filePath, (statErr, stat) => {
+    if (statErr || !stat.isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Not Found');
       return;
     }
-    res.writeHead(200, {
+
+    const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+    const headers = {
       'Content-Type': mime,
       'Cache-Control': 'no-cache',
+      'ETag': etag,
+    };
+
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, headers);
+      res.end();
+      return;
+    }
+
+    fs.readFile(filePath, (err, data) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('Not Found');
+        return;
+      }
+      res.writeHead(200, headers);
+      res.end(data);
     });
-    res.end(data);
   });
 }
 
@@ -157,7 +179,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  serveStatic(res, filePath);
+  serveStatic(req, res, filePath);
 });
 
 const wss = new WebSocket.Server({ noServer: true });
