@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Splash – Gym</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="dashboard-gym">
+  <div id="dashboard">
+
+    <main id="main-content">
+      <div id="col-left">
+
+        <header id="header">
+          <div id="clock-container">
+            <div id="clock-time"></div>
+            <div id="clock-date"></div>
+          </div>
+          <div id="gym-badges" class="gym-badges">
+            <span class="gym-badge">
+              <span class="gym-badge-icon-slot" data-icon="mdi:thermometer"></span>
+              <span class="badge-value" data-entity="sensor.gym_sensor_temperature" data-format="temperature">--</span>
+            </span>
+            <span class="gym-badge">
+              <span class="gym-badge-icon-slot" data-icon="mdi:water-percent"></span>
+              <span class="badge-value" data-entity="sensor.gym_sensor_humidity" data-format="humidity">--</span>
+            </span>
+            <span class="gym-badge badge-door">
+              <span class="badge-icon-slot" data-door-for="binary_sensor.gym_sliding_door_open"></span>
+              <span class="badge-value" data-entity="binary_sensor.gym_sliding_door_open" data-format="door">--</span>
+            </span>
+          </div>
+        </header>
+
+        <section class="card" id="media-player" data-entity="media_player.gym_speakers">
+          <div class="media-content">
+            <div class="media-placeholder">Media Player loading...</div>
+          </div>
+        </section>
+
+      </div>
+
+      <div id="col-right">
+
+        <section class="card" id="weather-card">
+          <div class="weather-content">
+            <div class="weather-placeholder">Weather loading...</div>
+          </div>
+        </section>
+
+        <div id="tiles-grid">
+          <section class="card tile tile-light" id="tile-gym-lights" data-entity="light.gym_lights">
+            <div class="tile-body">
+              <div class="tile-icon-wrap"></div>
+              <div class="tile-name">Lights</div>
+              <div class="tile-state">--</div>
+            </div>
+            <div class="tile-slider-wrap">
+              <div class="tile-slider-fill"></div>
+              <input type="range" class="brightness-slider" min="0" max="255" step="1" value="0">
+            </div>
+          </section>
+
+          <section class="card tile tile-fan" id="tile-gym-fan" data-entity="fan.gym_fan">
+            <div class="tile-body">
+              <div class="tile-icon-wrap"></div>
+              <div class="tile-name">Fan</div>
+              <div class="tile-state">--</div>
+            </div>
+            <button class="tile-toggle-wrap" type="button" aria-label="Toggle Fan">
+              <div class="tile-toggle-fill"></div>
+              <div class="tile-toggle-thumb"></div>
+            </button>
+          </section>
+
+          <section class="card tile tile-cover tile-cover-wide" id="tile-gym-shades" data-entity="cover.gym_shades">
+            <div class="tile-body">
+              <div class="tile-icon-wrap"></div>
+              <div class="tile-name">Shades</div>
+              <div class="tile-state">--</div>
+            </div>
+            <div class="cover-buttons">
+              <button class="cover-btn" data-action="open_cover" title="Open">
+                <svg viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
+              </button>
+              <button class="cover-btn" data-action="stop_cover" title="Stop">
+                <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+              </button>
+              <button class="cover-btn" data-action="close_cover" title="Close">
+                <svg viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+              </button>
+            </div>
+          </section>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <div id="connection-status" class="hidden">Connecting...</div>
+
+  <script src="/js/ha-websocket.js"></script>
+  <script src="/js/icons.js"></script>
+  <script src="/js/clock.js"></script>
+  <script src="/js/badges.js"></script>
+  <script src="/js/weather.js"></script>
+  <script src="/js/lights.js"></script>
+  <script src="/js/shades.js"></script>
+  <script src="/js/fan.js"></script>
+  <script src="/js/label-printer.js"></script>
+  <script src="/js/media-player.js"></script>
+  <script src="/js/timer.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

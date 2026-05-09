@@ -54,6 +54,14 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const HA_PROXY_PREFIX = '/api/ha-proxy';
 const WS_PATH = '/api/ws';
 
+const PAGE_ROUTES = {
+  '/':          '/index.html',
+  '/kitchen':   '/kitchen.html',
+  '/kitchen/':  '/kitchen.html',
+  '/gym':       '/gym.html',
+  '/gym/':      '/gym.html',
+};
+
 function serveStatic(res, filePath) {
   const ext = path.extname(filePath).toLowerCase();
   const mime = MIME_TYPES[ext] || 'application/octet-stream';
@@ -136,8 +144,8 @@ const server = http.createServer((req, res) => {
   }
 
   let filePath;
-  if (pathname === '/' || pathname === '/index.html') {
-    filePath = path.join(PUBLIC_DIR, 'index.html');
+  if (PAGE_ROUTES[pathname]) {
+    filePath = path.join(PUBLIC_DIR, PAGE_ROUTES[pathname]);
   } else {
     const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
     filePath = path.join(PUBLIC_DIR, safePath);

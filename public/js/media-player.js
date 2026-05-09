@@ -1,16 +1,25 @@
 'use strict';
 
 var MediaPlayer = (function () {
-  var ENTITY = 'media_player.living_room_speakers';
+  var ENTITY = null;
   var _container;
   var _proxyBase = '';
   var _debounceTimer = null;
   var _progressTimer = null;
   var _lastState = null;
 
+  function _discoverEntity() {
+    var root = document.getElementById('media-player');
+    if (!root) return null;
+    return root.getAttribute('data-entity') || null;
+  }
+
   function init(proxyBase) {
     _proxyBase = proxyBase || '';
+    ENTITY = _discoverEntity();
+    if (!ENTITY) return;
     _container = document.querySelector('#media-player .media-content');
+    if (!_container) return;
 
     HAWebSocket.onStateChange(function (entityId, state) {
       if (entityId !== ENTITY) return;
@@ -258,7 +267,8 @@ var MediaPlayer = (function () {
   }
 
   function getEntities() {
-    return [ENTITY];
+    var entityId = ENTITY || _discoverEntity();
+    return entityId ? [entityId] : [];
   }
 
   return { init: init, getEntities: getEntities };

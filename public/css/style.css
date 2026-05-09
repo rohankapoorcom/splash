@@ -1283,3 +1283,317 @@ input[type="range"]::-webkit-slider-thumb {
 .hidden {
   display: none !important;
 }
+
+/* ===================================================================
+   Landing picker (/)
+   =================================================================== */
+
+body.dashboard-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#picker {
+  width: 100%;
+  max-width: 900px;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.picker-title {
+  font-size: 3.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 32px;
+}
+
+.picker-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+
+.picker-card {
+  flex: 1 1 320px;
+  max-width: 380px;
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--primary-text);
+  transition: background 0.15s;
+}
+
+.picker-card:active {
+  background: rgba(40, 40, 40, 0.5);
+}
+
+.picker-icon {
+  width: 96px;
+  height: 96px;
+  fill: var(--primary-color);
+}
+
+.picker-label {
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+/* ===================================================================
+   Gym dashboard (/gym) — 1920x1080 landscape Fire Tablet
+   =================================================================== */
+
+body.dashboard-gym #dashboard {
+  padding: 16px 24px;
+  gap: 16px;
+  min-height: 100vh;
+}
+
+body.dashboard-gym #main-content {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  min-height: 0;
+}
+
+body.dashboard-gym #col-left {
+  flex: 2 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+body.dashboard-gym #col-right {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+body.dashboard-gym #header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 6px;
+}
+
+body.dashboard-gym #media-player {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+body.dashboard-gym #media-player .media-content {
+  min-height: 0;
+  height: auto;
+  padding: 16px 24px;
+  gap: 8px;
+}
+
+/* Stack media player vertically on the wide gym layout: art on top,
+   then title/artist/progress, then controls, then volume. */
+body.dashboard-gym .media-now-playing {
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+body.dashboard-gym .media-art-wrap {
+  flex: 0 1 auto;
+  width: auto;
+  height: auto;
+  max-width: min(60%, 420px);
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+}
+
+body.dashboard-gym .media-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+body.dashboard-gym .media-right-col {
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+body.dashboard-gym .media-info-half,
+body.dashboard-gym .media-controls-half {
+  flex: 0 0 auto;
+}
+
+/* Gym header badges — inline icon + value pairs, matches kitchen style */
+.gym-badges {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: nowrap;
+}
+
+.gym-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1rem;
+  color: var(--secondary-text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-badge .gym-badge-icon-slot,
+.gym-badge .badge-icon-slot {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.gym-badge .gym-badge-icon-slot svg,
+.gym-badge .badge-icon-slot svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--secondary-text);
+}
+
+.gym-badge.door-open .badge-icon-slot svg,
+.gym-badge.door-open .badge-value {
+  fill: var(--primary-color);
+  color: var(--primary-color);
+}
+
+/* Fan tile — body + toggle bar that matches the light tile's slider footprint
+   so the icon/name/state row lines up with the sibling light tile. */
+.tile.tile-fan.active .tile-icon {
+  animation: fan-spin 2s linear infinite;
+}
+
+@keyframes fan-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.tile-toggle-wrap {
+  position: relative;
+  height: 44px;
+  margin: 8px 10px 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--slider-track);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  display: block;
+  width: calc(100% - 20px);
+}
+
+.tile-toggle-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 0%;
+  background: var(--accent-color);
+  border-radius: 12px;
+  transition: width 0.2s ease;
+  pointer-events: none;
+}
+
+.tile-toggle-thumb {
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  width: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+  left: 8px;
+  transition: left 0.2s ease;
+}
+
+.tile.active .tile-toggle-fill {
+  width: 100%;
+}
+
+.tile.active .tile-toggle-thumb {
+  left: calc(100% - 14px);
+}
+
+.tile.unavailable .tile-toggle-wrap {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Wide cover tile (gym shades): full column width, stacked rows like the
+   HA tile-cover with cover-open-close feature: header row on top with icon+
+   name on the left and state on the right, then a chunky 3-button row below. */
+.tile.tile-cover-wide {
+  flex: 0 0 100%;
+}
+
+.tile.tile-cover-wide .tile-body {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 14px 16px 6px;
+}
+
+.tile.tile-cover-wide .tile-icon-wrap {
+  width: 28px;
+  height: 28px;
+}
+
+.tile.tile-cover-wide .tile-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.tile.tile-cover-wide .tile-name {
+  flex: 1;
+  text-align: left;
+  font-size: 1.05rem;
+}
+
+.tile.tile-cover-wide .tile-state {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.tile.tile-cover-wide .cover-buttons {
+  display: flex;
+  gap: 8px;
+  padding: 6px 12px 14px;
+  justify-content: stretch;
+}
+
+.tile.tile-cover-wide .cover-btn {
+  flex: 1 1 0;
+  height: 56px;
+  width: auto;
+  border-radius: 12px;
+}
+
+.tile.tile-cover-wide .cover-btn svg {
+  width: 30px;
+  height: 30px;
+}

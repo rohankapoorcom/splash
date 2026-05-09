@@ -1,47 +1,59 @@
 'use strict';
 
 var Lights = (function () {
-  var ENTITIES = [
-    'light.kitchen_lights',
-    'light.kitchen_cabinet_lights',
-    'light.sink_accent_lights',
-  ];
-
+  var _entitySet = {};
   var _debounceTimers = {};
 
-  function init() {
-    ENTITIES.forEach(function (entityId) {
-      var tile = document.querySelector('.tile[data-entity="' + entityId + '"]');
-      if (!tile) return;
+  function _discoverTiles() {
+    var tiles = document.querySelectorAll('.tile.tile-light[data-entity]');
+    var out = [];
+    for (var i = 0; i < tiles.length; i++) {
+      var tile = tiles[i];
+      var entityId = tile.getAttribute('data-entity');
+      if (!entityId) continue;
+      out.push({ tile: tile, entityId: entityId });
+      _entitySet[entityId] = true;
+    }
+    return out;
+  }
 
+  function init() {
+    var tiles = _discoverTiles();
+
+    tiles.forEach(function (t) {
+      var tile = t.tile;
+      var entityId = t.entityId;
       var body = tile.querySelector('.tile-body');
       var slider = tile.querySelector('.brightness-slider');
+      if (!body) return;
 
       body.addEventListener('click', function () {
         HAWebSocket.callService('light', 'toggle', null, { entity_id: entityId });
       });
 
-      slider.addEventListener('input', function () {
-        var val = parseInt(slider.value, 10);
-        _updateSliderFill(tile, val);
-        _debounce(entityId, function () {
-          if (val === 0) {
-            HAWebSocket.callService('light', 'turn_off', null, { entity_id: entityId });
-          } else {
-            HAWebSocket.callService('light', 'turn_on', { brightness: val }, { entity_id: entityId });
-          }
-        }, 100);
-      });
+      if (slider) {
+        slider.addEventListener('input', function () {
+          var val = parseInt(slider.value, 10);
+          _updateSliderFill(tile, val);
+          _debounce(entityId, function () {
+            if (val === 0) {
+              HAWebSocket.callService('light', 'turn_off', null, { entity_id: entityId });
+            } else {
+              HAWebSocket.callService('light', 'turn_on', { brightness: val }, { entity_id: entityId });
+            }
+          }, 100);
+        });
+      }
     });
 
     HAWebSocket.onStateChange(function (entityId, state) {
-      if (ENTITIES.indexOf(entityId) === -1) return;
+      if (!_entitySet[entityId]) return;
       _updateTile(entityId, state);
     });
   }
 
   function _updateTile(entityId, state) {
-    var tile = document.querySelector('.tile[data-entity="' + entityId + '"]');
+    var tile = document.querySelector('.tile.tile-light[data-entity="' + entityId + '"]');
     if (!tile) return;
 
     var stateEl = tile.querySelector('.tile-state');
@@ -61,7 +73,7 @@ var Lights = (function () {
       stateEl.textContent = 'Off';
     }
 
-    if (slider !== document.activeElement) {
+    if (slider && slider !== document.activeElement) {
       slider.value = isOn ? brightness : 0;
     }
 
@@ -69,7 +81,7 @@ var Lights = (function () {
 
     var iconWrap = tile.querySelector('.tile-icon-wrap');
     var icon = state.attributes && state.attributes.icon;
-    Icons.renderIcon(icon, iconWrap, 'tile-icon', entityId);
+    if (iconWrap) Icons.renderIcon(icon, iconWrap, 'tile-icon', entityId);
   }
 
   function _updateSliderFill(tile, val) {
@@ -86,7 +98,11 @@ var Lights = (function () {
   }
 
   function getEntities() {
-    return ENTITIES.slice();
+    var ids = [];
+    for (var id in _entitySet) {
+      if (Object.prototype.hasOwnProperty.call(_entitySet, id)) ids.push(id);
+    }
+    return ids;
   }
 
   return { init: init, getEntities: getEntities };

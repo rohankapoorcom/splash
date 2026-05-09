@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Splash – Kitchen</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="dashboard-kitchen">
+  <div id="dashboard">
+
+    <header id="header">
+      <div id="clock-container">
+        <div id="clock-time"></div>
+        <div id="clock-date"></div>
+      </div>
+      <div id="badges-container">
+        <div id="badges-filter-col">
+          <span class="badge badge-filter">
+            <span class="badge-icon-slot" data-icon="mdi:water-check"></span>
+            <span class="badge-name">Filter</span>
+            <span class="badge-value" data-entity="sensor.family_hub_water_filter_remaining" data-format="filter">--</span>
+          </span>
+        </div>
+
+        <div id="badges-rows-col">
+          <div class="badge-row" id="badge-row-fridge">
+            <span class="badge-row-icon" data-icon="mdi:fridge-outline"></span>
+            <span class="badge-row-name">Fridge</span>
+            <span class="badge badge-temp">
+              <svg class="badge-icon" viewBox="0 0 24 24"><path d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4m-4-8c0-.55.45-1 1-1s1 .45 1 1v3h-2z"/></svg>
+              <span class="badge-value" data-entity="sensor.fridge_sensor_temperature" data-format="temperature">--</span>
+            </span>
+            <span class="badge badge-door">
+              <span class="badge-icon-slot" data-door-for="binary_sensor.family_hub_cooler_door"></span>
+              <span class="badge-value" data-entity="binary_sensor.family_hub_cooler_door" data-format="door">--</span>
+            </span>
+          </div>
+
+          <div class="badge-row" id="badge-row-freezer">
+            <span class="badge-row-icon" data-icon="mdi:snowflake"></span>
+            <span class="badge-row-name">Freezer</span>
+            <span class="badge badge-temp">
+              <svg class="badge-icon" viewBox="0 0 24 24"><path d="M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4m-4-8c0-.55.45-1 1-1s1 .45 1 1v3h-2z"/></svg>
+              <span class="badge-value" data-entity="sensor.freezer_sensor_temperature_2" data-format="temperature">--</span>
+            </span>
+            <span class="badge badge-door">
+              <span class="badge-icon-slot" data-door-for="binary_sensor.family_hub_freezer_door"></span>
+              <span class="badge-value" data-entity="binary_sensor.family_hub_freezer_door" data-format="door">--</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <div id="col-left">
+
+        <section class="card" id="label-printer">
+          <div class="card-content">
+            <div class="label-row">
+              <svg class="label-icon" viewBox="0 0 24 24"><path d="M2.5 4v3h5v12h3V7h5V4zm19 5h-9v3h3v7h3v-7h3z"/></svg>
+              <div class="label-field">
+                <label class="label-field-label">First Line</label>
+                <input type="text" class="label-input" data-entity="input_text.label_text_first" placeholder="">
+              </div>
+            </div>
+            <div class="label-row">
+              <svg class="label-icon" viewBox="0 0 24 24"><path d="M2.5 4v3h5v12h3V7h5V4zm19 5h-9v3h3v7h3v-7h3z"/></svg>
+              <div class="label-field">
+                <label class="label-field-label">Second Line</label>
+                <input type="text" class="label-input" data-entity="input_text.label_text_second" placeholder="">
+              </div>
+            </div>
+            <div class="label-row">
+              <svg class="label-icon" viewBox="0 0 24 24"><path d="M2.5 4v3h5v12h3V7h5V4zm19 5h-9v3h3v7h3v-7h3z"/></svg>
+              <div class="label-field">
+                <label class="label-field-label">Third Line</label>
+                <input type="text" class="label-input" data-entity="input_text.label_text_third" placeholder="">
+              </div>
+            </div>
+            <div class="label-row label-row-copies">
+              <span class="copies-label">123</span>
+              <span class="copies-name">Copies</span>
+              <input type="range" class="copies-slider" data-entity="input_number.label_copies" min="1" max="10" step="1" value="1">
+              <span class="copies-value" data-entity="input_number.label_copies">1</span>
+            </div>
+            <div class="label-row label-row-bottom">
+              <div class="label-date-group" id="date-picker-trigger">
+                <svg class="label-icon" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2m0 16H5V8h14z"/></svg>
+                <input type="date" class="date-input" data-entity="input_datetime.label_date">
+              </div>
+              <div class="label-toggle-group">
+                <span class="toggle-label">Include Date</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" data-entity="input_boolean.print_date">
+                  <span class="toggle-track"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <button class="print-btn" data-action="print">
+            <svg class="print-icon" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3m-3 11H8v-5h8zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1m-1-9H6v4h12z"/></svg>
+            <div class="print-btn-text">
+              <span class="print-btn-title">Print Label</span>
+              <span class="print-btn-subtitle">2.25" x 1.25"</span>
+            </div>
+          </button>
+        </section>
+
+        <section class="card" id="timer-card">
+          <div class="card-content" id="timer-container"></div>
+        </section>
+
+      </div>
+
+      <div id="col-right">
+
+        <section class="card" id="weather-card">
+          <div class="weather-content">
+            <div class="weather-placeholder">Weather loading...</div>
+          </div>
+        </section>
+
+        <div id="tiles-grid">
+          <section class="card tile tile-light" id="tile-ceiling" data-entity="light.kitchen_lights">
+            <div class="tile-body">
+              <div class="tile-icon-wrap"></div>
+              <div class="tile-name">Ceiling</div>
+              <div class="tile-state">--</div>
+            </div>
+            <div class="tile-slider-wrap">
+              <div class="tile-slider-fill"></div>
+              <input type="range" class="brightness-slider" min="0" max="255" step="1" value="0">
+            </div>
+          </section>
+
+          <section class="card tile tile-light" id="tile-cabinets" data-entity="light.kitchen_cabinet_lights">
+            <div class="tile-body">
+              <div class="tile-icon-wrap"></div>
+              <div class="tile-name">Cabinets</div>
+              <div class="tile-state">--</div>
+            </div>
+            <div class="tile-slider-wrap">
+              <div class="tile-slider-fill"></div>
+              <input type="range" class="brightness-slider" min="0" max="255" step="1" value="0">
+            </div>
+          </section>
+
+          <section class="card tile tile-light" id="tile-sink" data-entity="light.sink_accent_lights">
+            <div class="tile-body">
+              <div class="tile-icon-wrap"></div>
+              <div class="tile-name">Sink</div>
+              <div class="tile-state">--</div>
+            </div>
+            <div class="tile-slider-wrap">
+              <div class="tile-slider-fill"></div>
+              <input type="range" class="brightness-slider" min="0" max="255" step="1" value="0">
+            </div>
+          </section>
+
+          <section class="card tile tile-cover" id="tile-shades" data-entity="cover.kitchen_shades">
+            <div class="tile-body">
+              <div class="tile-icon-wrap"></div>
+              <div class="tile-name">Shades</div>
+              <div class="tile-state">--</div>
+            </div>
+            <div class="cover-buttons">
+              <button class="cover-btn" data-action="open_cover" title="Open">
+                <svg viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
+              </button>
+              <button class="cover-btn" data-action="stop_cover" title="Stop">
+                <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+              </button>
+              <button class="cover-btn" data-action="close_cover" title="Close">
+                <svg viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+              </button>
+            </div>
+          </section>
+        </div>
+
+      </div>
+    </main>
+
+    <section class="card" id="media-player" data-entity="media_player.living_room_speakers">
+      <div class="media-content">
+        <div class="media-placeholder">Media Player loading...</div>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="connection-status" class="hidden">Connecting...</div>
+
+  <script src="/js/ha-websocket.js"></script>
+  <script src="/js/icons.js"></script>
+  <script src="/js/clock.js"></script>
+  <script src="/js/badges.js"></script>
+  <script src="/js/weather.js"></script>
+  <script src="/js/lights.js"></script>
+  <script src="/js/shades.js"></script>
+  <script src="/js/fan.js"></script>
+  <script src="/js/label-printer.js"></script>
+  <script src="/js/media-player.js"></script>
+  <script src="/js/timer.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

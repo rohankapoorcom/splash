@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-A standalone, lightweight HTML/CSS/JS dashboard designed for a Samsung Tizen smart fridge. It replaces the standard Home Assistant frontend (which loads 100+ JS files and is too heavy for Tizen) with a minimal vanilla JavaScript implementation that connects directly to the HA WebSocket API.
+A standalone, lightweight HTML/CSS/JS dashboard designed for low-power kiosks (Samsung Tizen smart fridge, Amazon Fire Tablet). It replaces the standard Home Assistant frontend (which loads 100+ JS files and is too heavy for Tizen) with a minimal vanilla JavaScript implementation that connects directly to the HA WebSocket API. A single Node.js server hosts multiple per-room dashboards selected by URL path.
 
 ## Architecture
 
@@ -10,8 +10,32 @@ A standalone, lightweight HTML/CSS/JS dashboard designed for a Samsung Tizen sma
 - `server.js` is a small Node.js server that (1) serves the static dashboard, (2) terminates the browser's WebSocket at `/api/ws` and proxies it to Home Assistant's `/api/websocket` with `HA_TOKEN` injected server-side, and (3) proxies HA HTTP (e.g. album art) at `/api/ha-proxy/*` with a `Bearer HA_TOKEN` header.
 - `HA_URL` and `HA_TOKEN` come from environment variables (or `.env`) and **never reach the browser**. The frontend hardcodes the same-origin paths (`/api/ws`, `/api/ha-proxy`); there is no runtime config endpoint.
 - Auth frame rewrite: the frontend's existing HA WS state machine still sends `{type:"auth", access_token:""}` when HA asks for auth; the proxy swaps in the real `HA_TOKEN` before forwarding upstream. This keeps `public/js/ha-websocket.js` unchanged structurally.
-- All frontend JS uses IIFE module pattern (`var ModuleName = (function() { ... })()`) because the target Tizen browser (Chrome 56-63 era) does not support ES modules.
-- Each component follows: `init()` to build DOM/attach listeners, `update(entityId, state)` via the central state listener, `getEntities()` to declare tracked entities.
+- All frontend JS uses IIFE module pattern (`var ModuleName = (function() { ... })()`) because the target Tizen browser (Chrome 56-63 era) does not support ES modules. Fire HD 10 has a modern Chrome but we keep the same constraint so JS files are shared across kiosks.
+- Each component follows: `init()` to build DOM/attach listeners and discover entities, `update(entityId, state)` via the central state listener, `getEntities()` to declare tracked entities (populated during `init()`).
+
+### Multi-dashboard routing
+
+`server.js` maps URL paths to HTML files via `PAGE_ROUTES`:
+
+- `/` -> `public/index.html` — landing picker (no JS modules loaded)
+- `/kitchen` (and `/kitchen/`) -> `public/kitchen.html` — Samsung fridge dashboard
+- `/gym` (and `/gym/`) -> `public/gym.html` — Fire Tablet 1920x1080 landscape dashboard
+
+All other paths fall through to static serving so `/css/...`, `/js/...`, `/icons/...`, and `/api/...` continue to work.
+
+### DOM-driven module convention
+
+Each per-dashboard HTML file declares which entities it binds to using `data-entity` attributes plus domain-specific classes:
+
+- `<section class="card tile tile-light" data-entity="light.gym_lights">` — `lights.js` discovers all `.tile.tile-light[data-entity]` elements at init.
+- `<section class="card tile tile-cover" data-entity="cover.gym_shades">` — `shades.js` discovers all `.tile.tile-cover[data-entity]`.
+- `<section class="card tile tile-fan"   data-entity="fan.gym_fan">` — `fan.js` discovers all `.tile.tile-fan[data-entity]` (toggle-only, no slider).
+- `<section id="media-player" data-entity="media_player.gym_speakers">` — `media-player.js` reads its entity from the `data-entity` attribute on `#media-player`.
+- `<span class="badge-value" data-entity="sensor.gym_sensor_temperature" data-format="temperature">` — `badges.js` is data-format-driven; supported formats are `temperature`, `humidity`, `filter`, `door`. Door icon swap stays driven by `data-door-for` on a sibling `.badge-icon-slot`.
+
+Modules build their internal entity set during `init()`, then `getEntities()` returns it. Therefore `app.js` initializes modules **before** collecting entities; the resulting list is passed to `HAWebSocket.init(entities)` so the proxy filters state events correctly.
+
+`app.js` only initializes modules whose root selector exists on the page (e.g., it skips `Timer.init()` if there's no `#timer-container`). This means the same `app.js` file works for both kitchen and gym, and the landing picker doesn't load `app.js` at all.
 
 ## Key Technical Decisions & Lessons Learned
 
@@ -84,24 +108,36 @@ server.js                  Node.js HTTP + WS proxy (backend-only `ws` dep, reads
 Dockerfile                 node:24-alpine, runs as non-root, `npm ci --omit=dev`
 docker-compose.yml         Single service, reads HA_URL/HA_TOKEN from env
 public/
-  index.html               Dashboard layout skeleton
-  css/style.css            All styles (dark theme, flexbox layout)
+  index.html               Landing picker (links to /kitchen and /gym; no JS)
+  kitchen.html             Samsung Family Hub fridge dashboard (portrait)
+  gym.html                 Fire Tablet 1920x1080 dashboard (landscape)
+  css/style.css            All styles (dark theme, flexbox layout, per-dashboard sections)
   js/
     ha-websocket.js        WebSocket client (auth, subscribe, callService)
     icons.js               MDI icon fetcher with domain fallbacks
-    app.js                 Orchestrator (init modules, connection status)
+    app.js                 Orchestrator (init modules whose root element exists, then connect)
     clock.js               Digital clock (setInterval 1s)
-    badges.js              Header sensor badges (grouped: fridge/freezer temp+door, water filter)
+    badges.js              Sensor badges, data-format-driven (temperature/humidity/filter/door)
     weather.js             Weather + 5-day forecast (subscribe_forecast)
-    lights.js              Light tiles with HA-style brightness bars
-    shades.js              Cover tile with open/stop/close
-    label-printer.js       Bidirectional form sync with HA entities
-    media-player.js        Now playing, controls, seekable progress, volume bar
+    lights.js              Light tiles, discovers .tile.tile-light[data-entity]
+    shades.js              Cover tiles, discovers .tile.tile-cover[data-entity]
+    fan.js                 Fan tile, discovers .tile.tile-fan[data-entity] (toggle only)
+    label-printer.js       Bidirectional form sync with HA entities (kitchen only)
+    media-player.js        Now playing, reads #media-player[data-entity]
     timer.js               MQTT-backed kitchen timers (simple-timer-card compatible)
   icons/                   Weather SVGs (from weather-card HACS)
 ```
 
 ## Entities Tracked
+
+### Shared (both dashboards)
+
+```
+weather.local_weather
+sun.sun
+```
+
+### Kitchen (`/kitchen`)
 
 ```
 sensor.fridge_sensor_temperature
@@ -115,14 +151,24 @@ input_text.label_text_third
 input_number.label_copies
 input_datetime.label_date
 input_boolean.print_date
-weather.local_weather
-sun.sun
 light.kitchen_lights
 light.kitchen_cabinet_lights
 light.sink_accent_lights
 cover.kitchen_shades
 media_player.living_room_speakers
 sensor.simple_timer_store
+```
+
+### Gym (`/gym`)
+
+```
+sensor.gym_sensor_temperature
+sensor.gym_sensor_humidity
+binary_sensor.gym_sliding_door_open
+light.gym_lights
+fan.gym_fan
+cover.gym_shades
+media_player.gym_speakers
 ```
 
 ## HA WebSocket Commands Used
@@ -160,3 +206,5 @@ A backend failsafe automation in HA (`packages/kitchen/kitchen_timers.yaml`) che
 ## Future Work
 
 - **Tizen testing:** Validate on actual Samsung fridge browser, adjust for any CSS/JS compat issues.
+- **Mass-player-card parity for gym:** Add queue list with album art and playlist browser to the gym media player. Tracked in a separate plan.
+- **More room dashboards:** Adding a new `/<room>` is now a matter of (1) creating `public/<room>.html` with `data-entity` bindings, (2) adding a `PAGE_ROUTES` entry in `server.js`, (3) optionally extending `style.css` with a `body.dashboard-<room>` block. No JS changes needed if the room only uses existing tile/badge/media types.

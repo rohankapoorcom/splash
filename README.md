@@ -1,8 +1,16 @@
 # Splash
 
-A lightweight, standalone Home Assistant dashboard built for a Samsung Tizen smart fridge. Uses vanilla HTML/CSS/JS on the frontend with zero browser dependencies -- no frameworks, no build step, no npm packages shipped to the client.
+A lightweight, standalone Home Assistant dashboard built for low-power kiosks (Samsung Tizen smart fridge, Amazon Fire Tablet, etc.). Uses vanilla HTML/CSS/JS on the frontend with zero browser dependencies -- no frameworks, no build step, no npm packages shipped to the client.
 
 The standard Home Assistant frontend loads 100+ JavaScript files which is too heavy for Tizen's limited browser. This dashboard renders everything with minimal DOM manipulation and talks to HA via a thin Node.js proxy (`server.js`) that keeps your long-lived access token server-side.
+
+A single Splash deployment serves multiple per-room dashboards selected by URL path:
+
+| Path | Dashboard | Target device |
+|------|-----------|---------------|
+| `/` | Landing picker | Any browser |
+| `/kitchen` | Kitchen (fridge/freezer badges, weather, lights, shades, label printer, media, timers) | Samsung Family Hub fridge (1080x1920 portrait) |
+| `/gym` | Gym (clock, room sensors, weather, lights, fan, shades, media) | Amazon Fire Tablet HD 10 (1920x1080 landscape) |
 
 ## ⚠️ Security Notice — Local Network Use Only
 
@@ -98,28 +106,36 @@ server.js              Node.js HTTP + WebSocket proxy (depends only on `ws`)
 Dockerfile             Alpine-based Docker image
 docker-compose.yml     Single service, reads config from .env
 public/
-  index.html           Dashboard layout
-  css/style.css        Dark theme styles
+  index.html           Landing picker (links to /kitchen and /gym)
+  kitchen.html         Kitchen dashboard (Samsung fridge)
+  gym.html             Gym dashboard (Fire Tablet)
+  css/style.css        Dark theme styles + per-dashboard layout sections
   js/
     ha-websocket.js    WebSocket client with auth + subscriptions
     icons.js           MDI icon fetcher from CDN with fallbacks
-    app.js             Module orchestrator + connection status
+    app.js             Orchestrator: inits only modules whose root element is on the page
     clock.js           Digital clock
-    badges.js          Sensor badges (fridge/freezer temp, doors, water filter)
+    badges.js          Data-driven badges (data-format="temperature|humidity|filter|door")
     weather.js         Weather + forecast via subscribe_forecast
-    lights.js          Light tiles with brightness bars
-    shades.js          Cover open/stop/close controls
-    label-printer.js   Label form with bidirectional HA sync
-    media-player.js    Media controls, progress, volume
+    lights.js          Light tiles with brightness bars (.tile.tile-light)
+    shades.js          Cover open/stop/close controls (.tile.tile-cover)
+    fan.js             Fan toggle tile (.tile.tile-fan)
+    label-printer.js   Label form with bidirectional HA sync (kitchen only)
+    media-player.js    Media controls, progress, volume (reads #media-player[data-entity])
     timer.js           MQTT-backed kitchen timers (simple-timer-card compatible)
   icons/               Weather SVG icons
 ```
 
+Modules are DOM-driven: each dashboard HTML file declares which entities it binds to using `data-entity` attributes, and modules discover their entities by scanning the DOM at init. To add a new room, drop in `public/<room>.html` and add a `PAGE_ROUTES` entry in `server.js`.
+
 ## Tracked Entities
 
-The dashboard monitors these Home Assistant entities:
+### Shared (both dashboards)
 
 - `weather.local_weather` + `sun.sun` -- weather and sunrise/sunset
+
+### Kitchen (`/kitchen`)
+
 - `sensor.fridge_sensor_temperature`, `sensor.freezer_sensor_temperature_2` -- fridge/freezer temperature badges
 - `binary_sensor.family_hub_cooler_door`, `binary_sensor.family_hub_freezer_door` -- fridge/freezer door badges
 - `sensor.family_hub_water_filter_remaining` -- water filter life badge
@@ -128,6 +144,15 @@ The dashboard monitors these Home Assistant entities:
 - `input_text.label_text_first/second/third`, `input_number.label_copies`, `input_datetime.label_date`, `input_boolean.print_date` -- label printer
 - `media_player.living_room_speakers` -- media player
 - `sensor.simple_timer_store` -- MQTT-backed kitchen timers
+
+### Gym (`/gym`)
+
+- `sensor.gym_sensor_temperature`, `sensor.gym_sensor_humidity` -- temperature/humidity badges
+- `binary_sensor.gym_sliding_door_open` -- sliding door badge
+- `light.gym_lights` -- light tile with brightness slider
+- `fan.gym_fan` -- fan toggle tile
+- `cover.gym_shades` -- shade controls
+- `media_player.gym_speakers` -- media player
 
 ## Attribution
 
