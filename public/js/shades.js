@@ -78,8 +78,27 @@ var Shades = (function () {
     var stateText = state.state.charAt(0).toUpperCase() + state.state.slice(1);
     if (stateEl) stateEl.textContent = stateText;
 
+    // HA reports state === 'open' for any current_position > 0, so prefer the
+    // numeric position when present to distinguish fully-open from partially-open.
+    var attrs = state.attributes || {};
+    var pos = attrs.current_position;
+    var hasPos = typeof pos === 'number';
+    var isFullyOpen = hasPos ? pos >= 100 : state.state === 'open';
+    var isFullyClosed = hasPos ? pos <= 0 : state.state === 'closed';
+
     buttons.forEach(function (btn) {
-      btn.disabled = isUnavailable;
+      if (isUnavailable) {
+        btn.disabled = true;
+        return;
+      }
+      var action = btn.getAttribute('data-action');
+      if (action === 'open_cover') {
+        btn.disabled = isFullyOpen;
+      } else if (action === 'close_cover') {
+        btn.disabled = isFullyClosed;
+      } else {
+        btn.disabled = false;
+      }
     });
 
     var iconWrap = tile.querySelector('.tile-icon-wrap');
