@@ -1,6 +1,6 @@
 {
   "name": "splash",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Lightweight standalone Home Assistant dashboard for Samsung Tizen smart fridge",
   "main": "server.js",
   "scripts": {
