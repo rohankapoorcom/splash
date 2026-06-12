@@ -13,6 +13,9 @@ var HAWebSocket = (function () {
   var _reconnectTimer = null;
   var _pingTimer = null;
   var _entityFilter = null;
+  var _lastRxAt = 0;
+  var _PING_INTERVAL_MS = 30000;
+  var _STALE_MS = 90000;
 
   function _nextId() {
     return _msgId++;
@@ -36,13 +39,44 @@ var HAWebSocket = (function () {
     }
   }
 
+  function _touchRx() {
+    _lastRxAt = Date.now();
+  }
+
+  function _isStale() {
+    return _authenticated && _lastRxAt && (Date.now() - _lastRxAt > _STALE_MS);
+  }
+
+  function _dropSocket() {
+    if (!_ws) return;
+    try { _ws.close(); } catch (e) { /* ignore */ }
+  }
+
+  function _resumeConnectionCheck() {
+    if (_isStale()) {
+      _dropSocket();
+      return;
+    }
+    if (!_authenticated || !_ws || _ws.readyState !== WebSocket.OPEN) {
+      if (_reconnectTimer) {
+        clearTimeout(_reconnectTimer);
+        _reconnectTimer = null;
+      }
+      _reconnectDelay = 1000;
+      _connect();
+    }
+  }
+
   function _startPing() {
     _stopPing();
     _pingTimer = setInterval(function () {
-      if (_ws && _ws.readyState === WebSocket.OPEN) {
-        _send({ id: _nextId(), type: 'ping' });
+      if (!_ws || _ws.readyState !== WebSocket.OPEN) return;
+      if (_isStale()) {
+        _dropSocket();
+        return;
       }
-    }, 30000);
+      _send({ id: _nextId(), type: 'ping' });
+    }, _PING_INTERVAL_MS);
   }
 
   function _stopPing() {
@@ -64,6 +98,7 @@ var HAWebSocket = (function () {
   }
 
   function _handleMessage(event) {
+    _touchRx();
     var msg;
     try { msg = JSON.parse(event.data); } catch (e) { return; }
 
@@ -77,6 +112,7 @@ var HAWebSocket = (function () {
       case 'auth_ok':
         _authenticated = true;
         _reconnectDelay = 1000;
+        _touchRx();
         _notifyConnection('connected');
         _startPing();
         _onConnected();
@@ -155,6 +191,16 @@ var HAWebSocket = (function () {
         _entityFilter[entityList[i]] = true;
       }
     }
+
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') _resumeConnectionCheck();
+      });
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('online', _resumeConnectionCheck);
+    }
+
     _connect();
   }
 
