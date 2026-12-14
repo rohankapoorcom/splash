@@ -6,7 +6,8 @@ A standalone, lightweight HTML/CSS/JS dashboard designed for low-power kiosks (S
 
 ## Architecture
 
-- **Zero frontend dependencies.** No browser frameworks, no bundler, no build step. The only backend dep is `ws` (used by `server.js` for the WebSocket proxy); nothing ships to the client.
+- **Zero frontend dependencies.** No browser frameworks, no bundler, no client build step. The only backend runtime dep is `ws` (used by `server.js` for the WebSocket proxy); nothing from npm ships to the client. `@mdi/svg` is a **devDependency** used only by `npm run vendor-assets` to regenerate `public/js/mdi-paths.js`.
+- **No external runtime assets.** All runtime assets (images, icons, fonts, scripts, styles) must be vendored locally and served from the Splash host (`public/`), never loaded from a CDN or external host. To add or refresh MDI icons, pin/update the `@mdi/svg` **devDependency**, update the allowlist in `scripts/vendor-assets.js`, run `npm run vendor-assets`, and commit the generated files under `public/`. **Every vendored asset must get a credits entry in `THIRD_PARTY_LICENSES.md` (repo root and `public/licenses/`) in the same change.** Documentation links to upstream projects are fine; runtime fetches are not.
 - `server.js` is a small Node.js server that (1) serves the static dashboard, (2) terminates the browser's WebSocket at `/api/ws` and proxies it to Home Assistant's `/api/websocket` with `HA_TOKEN` injected server-side, and (3) proxies HA HTTP (e.g. album art) at `/api/ha-proxy/*` with a `Bearer HA_TOKEN` header.
 - `HA_URL` and `HA_TOKEN` come from environment variables (or `.env`) and **never reach the browser**. The frontend hardcodes the same-origin paths (`/api/ws`, `/api/ha-proxy`); there is no runtime config endpoint.
 - Auth frame rewrite: the frontend's existing HA WS state machine still sends `{type:"auth", access_token:""}` when HA asks for auth; the proxy swaps in the real `HA_TOKEN` before forwarding upstream. This keeps `public/js/ha-websocket.js` unchanged structurally.
@@ -80,8 +81,8 @@ This avoids polling. HA only sends `state_changed` events when playback state ac
 
 - Most entities do NOT have a custom `icon` attribute. Only explicitly customized ones do (e.g., `light.kitchen_cabinet_lights` has `mdi:string-lights`).
 - For entities without an icon, fall back to the domain default: `light` → `mdi:lightbulb`, `cover` → `mdi:window-shutter`.
-- Icons are fetched from the MDI CDN: `https://cdn.jsdelivr.net/npm/@mdi/svg@latest/svg/{name}.svg`. The SVG `<path d="...">` is extracted and cached.
-- Custom brand icons (like `cbi:ikea-*`) are NOT available on the MDI CDN and need domain fallbacks.
+- MDI path data is vendored in `public/js/mdi-paths.js` (generated from pinned `@mdi/svg@7.4.47` via `npm run vendor-assets`). `icons.js` does a synchronous lookup; missing / non-`mdi:` / brand icons fall back to the domain default. Do not fetch icons from a CDN. Do not vendor MDI Brand/Logo glyphs (excluded from Apache-2.0 coverage per Pictogrammers).
+- Custom brand icons (like `cbi:ikea-*`) are not in the vendored map and use domain fallbacks.
 
 ### Theme: ios-dark-mode-blue-red
 
@@ -91,7 +92,7 @@ The dashboard replicates the `ios-dark-mode-blue-red` theme from `basnijholt/lov
 - `--primary-color: #ff9f09` (accent orange)
 - `--state-icon-active-color: rgba(255, 214, 10, 1)` (active icon yellow)
 - `--switch-checked-color: #30d158` (Apple green)
-- Background image: `homekit-bg-blue-red.jpg` from jsDelivr CDN
+- Background image: `public/img/homekit-bg-blue-red.jpg` (vendored from [basnijholt/lovelace-ios-themes](https://github.com/basnijholt/lovelace-ios-themes) `themes/homekit-bg-blue-red.jpg` @ `a37376d918fcfe4785be99910dc9a7200ac37da9`; see `THIRD_PARTY_LICENSES.md`)
 
 ### Tizen Browser Constraints
 
@@ -107,14 +108,19 @@ The dashboard replicates the `ios-dark-mode-blue-red` theme from `basnijholt/lov
 server.js                  Node.js HTTP + WS proxy (backend-only `ws` dep, reads .env)
 Dockerfile                 node:24-alpine, runs as non-root, `npm ci --omit=dev`
 docker-compose.yml         Single service, reads HA_URL/HA_TOKEN from env
+scripts/vendor-assets.js   Dev-only: regenerate public/js/mdi-paths.js from @mdi/svg
+THIRD_PARTY_LICENSES.md    Third-party asset credits (mirrored under public/licenses/)
 public/
   index.html               Landing picker (links to /kitchen and /gym; no JS)
   kitchen.html             Samsung Family Hub fridge dashboard (portrait)
   gym.html                 Fire Tablet 1920x1080 dashboard (landscape)
   css/style.css            All styles (dark theme, flexbox layout, per-dashboard sections)
+  img/homekit-bg-blue-red.jpg  Vendored theme background
+  licenses/                Served copy of THIRD_PARTY_LICENSES.md
   js/
     ha-websocket.js        WebSocket client (auth, subscribe, callService)
-    icons.js               MDI icon fetcher with domain fallbacks
+    mdi-paths.js           Generated MDI path map (from @mdi/svg via vendor-assets)
+    icons.js               Sync MDI path lookup with domain fallbacks (no CDN)
     app.js                 Orchestrator (init modules whose root element exists, then connect)
     clock.js               Digital clock (setInterval 1s)
     badges.js              Sensor badges, data-format-driven (temperature/humidity/filter/door)
@@ -125,7 +131,7 @@ public/
     label-printer.js       Bidirectional form sync with HA entities (kitchen only)
     media-player.js        Now playing, reads #media-player[data-entity]
     timer.js               MQTT-backed kitchen timers (simple-timer-card compatible)
-  icons/                   Weather SVGs (from weather-card HACS)
+  icons/                   Weather SVGs (amcharts via weather-card HACS)
 ```
 
 ## Entities Tracked

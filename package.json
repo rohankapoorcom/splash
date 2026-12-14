@@ -4,12 +4,16 @@
   "description": "Lightweight standalone Home Assistant dashboard for Samsung Tizen smart fridge",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "vendor-assets": "node scripts/vendor-assets.js"
   },
   "engines": {
     "node": ">=24.0.0"
   },
   "dependencies": {
     "ws": "^8.20.0"
+  },
+  "devDependencies": {
+    "@mdi/svg": "7.4.47"
   }
 }

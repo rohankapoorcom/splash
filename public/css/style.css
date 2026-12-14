@@ -31,7 +31,7 @@ body {
   font-size: 16px;
   color: var(--primary-text);
   background: #1a1a2e;
-  background-image: url('https://cdn.jsdelivr.net/gh/basnijholt/lovelace-ios-themes@a37376d918fcfe4785be99910dc9a7200ac37da9/themes/homekit-bg-blue-red.jpg');
+  background-image: url('/img/homekit-bg-blue-red.jpg');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
