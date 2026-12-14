@@ -187,11 +187,14 @@ Modules are DOM-driven: each dashboard HTML file declares which entities it bind
 
 Splash is a from-scratch implementation, but it draws heavily on the visual design, behavior, and asset work of several excellent projects in the Home Assistant community. Thank you to their authors.
 
-- **[amCharts Weather Icons](https://www.amcharts.com/free-animated-svg-weather-icons/)** (ammap.com) — the animated weather SVGs in `public/icons/` are from the amCharts free weather icon pack. Free to use with attribution.
+- **[amCharts Weather Icons](https://www.amcharts.com/free-animated-svg-weather-icons/)** (ammap.com) — the animated weather SVGs in `public/icons/` are from the amCharts free weather icon pack (CC BY 4.0).
+- **[Pictogrammers Material Design Icons](https://pictogrammers.com/)** (`@mdi/svg`) — tile/badge icon path data in `public/js/mdi-paths.js` (Apache-2.0).
 - **[bramkragten/weather-card](https://github.com/bramkragten/weather-card)** — the HACS weather card whose day/night icon mapping and overall forecast layout Splash's weather module mirrors.
-- **[basnijholt/lovelace-ios-themes](https://github.com/basnijholt/lovelace-ios-themes)** — the `ios-dark-mode-blue-red` theme colors, card styling, and background image that Splash replicates.
+- **[basnijholt/lovelace-ios-themes](https://github.com/basnijholt/lovelace-ios-themes)** — the `ios-dark-mode-blue-red` theme colors, card styling, and background image vendored at `public/img/homekit-bg-blue-red.jpg`.
 - **[eyalgal/simple-timer-card](https://github.com/eyalgal/simple-timer-card)** — the MQTT hybrid storage protocol that Splash's timer module is wire-compatible with.
 - **[Home Assistant Frontend](https://github.com/home-assistant/frontend)** — the source of the media-player progress calculation pattern (`media_position + (now - media_position_updated_at)`) and the visual language for brightness/volume bars, tile cards, and badges.
+
+Full license texts and notices: [`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md) (also served at `/licenses/THIRD_PARTY_LICENSES.md`).
 
 ## License
 
