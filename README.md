@@ -165,8 +165,8 @@ Modules are DOM-driven: each dashboard HTML file declares which entities it bind
 
 ### Kitchen (`/kitchen`)
 
-- `sensor.fridge_sensor_temperature`, `sensor.freezer_sensor_temperature_2` -- fridge/freezer temperature badges
-- `binary_sensor.family_hub_cooler_door`, `binary_sensor.family_hub_freezer_door` -- fridge/freezer door badges
+- `sensor.kitchen_samsung_refrigerator_fridge_temperature`, `sensor.kitchen_samsung_refrigerator_freezer_temperature` -- fridge/freezer temperature badges
+- `binary_sensor.kitchen_samsung_refrigerator_fridge_door_open`, `binary_sensor.kitchen_samsung_refrigerator_freezer_door_open` -- fridge/freezer door badges
 - `sensor.family_hub_water_filter_remaining` -- water filter life badge
 - `light.kitchen_lights`, `light.kitchen_cabinet_lights`, `light.sink_accent_lights` -- light tiles
 - `cover.kitchen_shades` -- shade controls

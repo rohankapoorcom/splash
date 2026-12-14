@@ -146,10 +146,10 @@ sun.sun
 ### Kitchen (`/kitchen`)
 
 ```
-sensor.fridge_sensor_temperature
-sensor.freezer_sensor_temperature_2
-binary_sensor.family_hub_cooler_door
-binary_sensor.family_hub_freezer_door
+sensor.kitchen_samsung_refrigerator_fridge_temperature
+sensor.kitchen_samsung_refrigerator_freezer_temperature
+binary_sensor.kitchen_samsung_refrigerator_fridge_door_open
+binary_sensor.kitchen_samsung_refrigerator_freezer_door_open
 sensor.family_hub_water_filter_remaining
 input_text.label_text_first
 input_text.label_text_second
